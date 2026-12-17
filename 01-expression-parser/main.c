@@ -26,11 +26,25 @@ int tokenizer(const char *expression, Token *tokens) {
             ++i;
             continue;
         }
-        if (isdigit((unsigned char)expression[i])) {
+        if (isdigit((unsigned char)expression[i]) || 
+            (expression[i] == '.' && isdigit((unsigned char)expression[i+1]))) {
             double value = 0;
             while (isdigit((unsigned char)expression[i]) != 0) {
                 value = value * 10 + (expression[i] - '0');
                 ++i;
+            }
+            if ((expression[i]) == '.') {
+                ++i;
+                double div = 10.0;
+                while (isdigit((unsigned char)expression[i]) != 0 || ((expression[i]) == '.')) {
+                    if (((unsigned char)expression[i]) == '.') {
+                        fprintf(stderr, "Неправильный формат");
+                        return 1;
+                    }
+                    value = value + (expression[i] - '0') / div;
+                    ++i;
+                    div *= 10.0;
+                }
             }
             tokens[j].type = NUMBER;
             tokens[j].value = value;
@@ -73,7 +87,7 @@ int tokenizer(const char *expression, Token *tokens) {
 }
 
 int main(void) {
-    char expression[] = "(42357 +32) * 5 / 10";
+    char expression[] = "548.45 + 8213.91 / 64.2";
     size_t tokens_size = sizeof(expression) / sizeof(expression[0]);
     Token tokens[tokens_size];
 
