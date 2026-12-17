@@ -1,8 +1,11 @@
 #include <stdio.h>
 #include <ctype.h>
+#include <math.h>
+#include <string.h>
 
 typedef enum {
     NUMBER,
+    CONST,
     PLUS,
     MINUS,
     MUL,
@@ -51,6 +54,23 @@ int tokenizer(const char *expression, Token *tokens) {
             ++j;
             continue;
         }
+        if (isalpha((unsigned char)expression[i])) {
+            if (expression[i] == 'e' && (!isalnum((unsigned char)expression[i+1]))) {
+                tokens[j].type = CONST;
+                tokens[j].value = exp(1.0);
+                ++j;
+                ++i;
+                continue;
+            }
+            if ((strncmp(expression + i, "pi", 2) == 0) && (!isalnum((unsigned char)expression[i+2]))) {
+                tokens[j].type = CONST;
+                tokens[j].value = M_PI;
+                ++j;
+                i += 2;
+                continue;
+            }
+        } 
+
         switch (expression[i]) {
             case '+':
                 tokens[j].type = PLUS;
@@ -87,7 +107,7 @@ int tokenizer(const char *expression, Token *tokens) {
 }
 
 int main(void) {
-    char expression[] = "548.45 + 8213.91 / 64.2";
+    char expression[] = "(pi + e)^2";
     size_t tokens_size = sizeof(expression) / sizeof(expression[0]);
     Token tokens[tokens_size];
 
