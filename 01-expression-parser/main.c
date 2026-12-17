@@ -13,7 +13,14 @@ typedef enum {
     POW,
     LBRACKET,
     RBRACKET,
-    TOKEN_EOF
+    TOKEN_EOF,
+    SIN,
+    COS,
+    TAN,
+    SQRT,
+    LN,
+    LOG,
+    ABS
 } TokenType;
 
 typedef struct {
@@ -69,6 +76,55 @@ int tokenizer(const char *expression, Token *tokens) {
                 i += 2;
                 continue;
             }
+            if ((strncmp(expression + i, "sin", 3) == 0) && (!isalnum((unsigned char)expression[i+3]))) {
+                tokens[j].type = SIN;
+                tokens[j].value = 0.0;
+                ++j;
+                i += 3;
+                continue;
+            }
+            if ((strncmp(expression + i, "cos", 3) == 0) && (!isalnum((unsigned char)expression[i+3]))) {
+                tokens[j].type = COS;
+                tokens[j].value = 0.0;
+                ++j;
+                i += 3;
+                continue;
+            }
+            if ((strncmp(expression + i, "tan", 3) == 0) && (!isalnum((unsigned char)expression[i+3]))) {
+                tokens[j].type = TAN;
+                tokens[j].value = 0.0;
+                ++j;
+                i += 3;
+                continue;
+            }
+            if ((strncmp(expression + i, "sqrt", 4) == 0) && (!isalnum((unsigned char)expression[i+4]))) {
+                tokens[j].type = SQRT;
+                tokens[j].value = 0.0;
+                ++j;
+                i += 4;
+                continue;
+            }
+            if ((strncmp(expression + i, "ln", 2) == 0) && (!isalnum((unsigned char)expression[i+2]))) {
+                tokens[j].type = LN;
+                tokens[j].value = 0.0;
+                ++j;
+                i += 2;
+                continue;
+            }
+            if ((strncmp(expression + i, "log", 3) == 0) && (!isalnum((unsigned char)expression[i+3]))) {
+                tokens[j].type = LOG;
+                tokens[j].value = 0.0;
+                ++j;
+                i += 3;
+                continue;
+            }
+            if ((strncmp(expression + i, "abs", 3) == 0) && (!isalnum((unsigned char)expression[i+3]))) {
+                tokens[j].type = ABS;
+                tokens[j].value = 0.0;
+                ++j;
+                i += 3;
+                continue;
+            }
         } 
 
         switch (expression[i]) {
@@ -94,7 +150,7 @@ int tokenizer(const char *expression, Token *tokens) {
                 tokens[j].type = RBRACKET;
                 break;
             default:
-                fprintf(stderr, "Неизвестный символ: %c\n", expression[i]);
+                fprintf(stderr, "Неизвестный символ\n");
                 return 1;
         }
         tokens[j].value = 0;
@@ -107,7 +163,7 @@ int tokenizer(const char *expression, Token *tokens) {
 }
 
 int main(void) {
-    char expression[] = "(pi + e)^2";
+    char expression[] = "ln(sin(cos(pi^2)))";
     size_t tokens_size = sizeof(expression) / sizeof(expression[0]);
     Token tokens[tokens_size];
 
