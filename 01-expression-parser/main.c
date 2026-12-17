@@ -20,12 +20,18 @@ typedef struct {
 
 int tokenizer(const char *expression, Token *tokens) {
     size_t j = 0;
-    for (size_t i = 0; expression[i] != '\0'; ++i) {
+    size_t i = 0;
+    while (expression[i] != '\0') {
         if (isspace((unsigned char)expression[i])) {
+            ++i;
             continue;
         }
         if (isdigit((unsigned char)expression[i])) {
-            int value = expression[i] - '0';
+            double value = 0;
+            while (isdigit((unsigned char)expression[i]) != 0) {
+                value = value * 10 + (expression[i] - '0');
+                ++i;
+            }
             tokens[j].type = NUMBER;
             tokens[j].value = value;
             ++j;
@@ -59,6 +65,7 @@ int tokenizer(const char *expression, Token *tokens) {
         }
         tokens[j].value = 0;
         ++j;
+        ++i;
     }
     tokens[j].type = TOKEN_EOF;
     tokens[j].value = 0;
@@ -66,7 +73,7 @@ int tokenizer(const char *expression, Token *tokens) {
 }
 
 int main(void) {
-    char expression[] = "1 + 325";
+    char expression[] = "(42357 +32) * 5 / 10";
     size_t tokens_size = sizeof(expression) / sizeof(expression[0]);
     Token tokens[tokens_size];
 
@@ -77,5 +84,6 @@ int main(void) {
     for (size_t i = 0; tokens[i].type != TOKEN_EOF; ++i) {
         printf("type: %d, value: %lf\n", tokens[i].type, tokens[i].value);
     }
+
     return 0;
 }
