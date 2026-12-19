@@ -1,0 +1,13 @@
+# Compiled binaries
+calc
+*.o
+*.out
+
+# Debug symbols
+*.dSYM/
+
+# macOS system files
+.DS_Store
+
+# Build directories
+build/
