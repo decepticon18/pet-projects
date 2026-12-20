@@ -201,21 +201,69 @@ void tokens_free(Token *tokens, size_t tokens_count) {
     }
 }
 
-int main(void) {
-    char expression[] = "sin_value = 1";
-    size_t tokens_size = sizeof(expression) / sizeof(expression[0]);
-    Token tokens[tokens_size];
-
-    if (tokenizer(expression, tokens) != 0) {
-        return 1;
+char *user_input(int *status_eof) {
+    size_t capacity = 32;
+    char *expression = malloc(capacity);
+    if (expression == NULL) {
+        return NULL;
     }
-
     size_t i = 0;
-    while (tokens[i].type != TOKEN_EOF) {
-        printf("type: %d, value: %lf, variable: %s\n", tokens[i].type, tokens[i].value, tokens[i].variable != NULL ? tokens[i].variable : "не является переменной");
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+        if (i >= capacity - 1) {
+            capacity *= 2;
+            char *tmp = realloc(expression, capacity);
+            if (tmp == NULL) {
+                free(expression);
+                return NULL;
+            }
+            expression = tmp;
+        }
+        expression[i] = (char)ch;
         ++i;
     }
-    tokens_free(tokens, i);
+    if (i == 0 && ch == EOF) {
+        free(expression);
+        *status_eof = 1;
+        return NULL;
+    }
+    expression[i] = '\0';
+    return expression;
+}
+
+int main(void) {
+    printf("Добро пожаловать в калькулятор!\nЗавершение программы: quit()\n");
+    while (1) {
+        printf("> ");
+        int status_eof = 0;
+        char *expression = user_input(&status_eof);
+        char *quit_func = "quit()";
+        if (expression == NULL && status_eof == 0) {
+            fprintf(stderr, "Ошибка выделения памяти!\n");
+            return 1;
+        }
+        if (expression == NULL && status_eof == 1) {
+            fprintf(stdout, "Программа завершена.\n");
+            return 0;
+        }
+        if (strcmp(expression, quit_func) == 0) {
+            printf("Очень надеюсь, что результатом вы удовлетворены!\n");
+            free(expression);
+            return 0;
+        }
+        size_t i = 0;
+        if ((expression[i]) == '\0') {
+            fprintf(stderr, "Ничего не получено на вход программы.\n");
+            free(expression);
+            continue;
+        }
+        while (expression[i] != '\0') {
+            printf("%c", expression[i]);
+            ++i;
+        }
+        printf("\n");
+        free(expression);
+    }
 
     return 0;
 }
