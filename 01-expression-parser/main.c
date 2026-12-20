@@ -262,6 +262,21 @@ int main(void) {
             ++i;
         }
         printf("\n");
+
+        size_t expression_size = strlen(expression) + 1;
+        Token tokens[expression_size];
+        if (tokenizer(expression, tokens) != 0) {
+            fprintf(stderr, "Ошибка при обработке выражения!\n");
+            free(expression);
+            continue;
+        }
+        size_t j = 0;
+        while (tokens[j].type != TOKEN_EOF) {
+            printf("type: %d, value: %lf, variable: %s\n", tokens[j].type, tokens[j].value, tokens[j].variable != NULL ? tokens[j].variable : "не является переменной");
+            ++j;
+        }
+        tokens_free(tokens, j);
+
         free(expression);
     }
 
