@@ -231,6 +231,37 @@ char *user_input(int *status_eof) {
     return expression;
 }
 
+int *get_priority(const Token *tokens) {
+    size_t tokens_size = 0;
+    while (tokens[tokens_size].type != TOKEN_EOF) {
+        ++tokens_size;
+    }
+    int *tokens_priorities = malloc(sizeof(int) * tokens_size);
+    if (tokens_priorities == NULL) {
+        fprintf(stderr, "Ошибка выделения памяти");
+        return NULL;
+    }
+    for (size_t i = 0; i < tokens_size; ++i) {
+        tokens_priorities[i] = 0;
+        if (tokens[i].type == PLUS) {
+            tokens_priorities[i] = 1;
+        }
+        if (tokens[i].type == MINUS) {
+            tokens_priorities[i] = 1;
+        }
+        if (tokens[i].type == MUL) {
+            tokens_priorities[i] = 2;
+        }
+        if (tokens[i].type == DIV) {
+            tokens_priorities[i] = 2;
+        }
+        if (tokens[i].type == POW) {
+            tokens_priorities[i] = 3;
+        }
+    }
+    return tokens_priorities;
+}
+
 int main(void) {
     printf("Добро пожаловать в калькулятор!\nЗавершение программы: quit()\n");
     while (1) {
@@ -270,13 +301,26 @@ int main(void) {
             free(expression);
             continue;
         }
+        size_t tokens_size = 0;
+        while (tokens[tokens_size].type != TOKEN_EOF) {
+            ++tokens_size;
+        }
+        int *tokens_priorities = get_priority(tokens);
+        if (tokens_priorities == NULL) {
+            fprintf(stderr, "Ошибка выделения памяти");
+            tokens_free(tokens, tokens_size);
+            free(expression);
+            return 1;
+        }
         size_t j = 0;
         while (tokens[j].type != TOKEN_EOF) {
-            printf("type: %d, value: %lf, variable: %s\n", tokens[j].type, tokens[j].value, tokens[j].variable != NULL ? tokens[j].variable : "не является переменной");
+            printf("%d ", tokens_priorities[j]);
             ++j;
         }
-        tokens_free(tokens, j);
+        printf("\n");
 
+        free(tokens_priorities);
+        tokens_free(tokens, tokens_size);
         free(expression);
     }
 
