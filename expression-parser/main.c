@@ -347,6 +347,37 @@ int parser(const Token *tokens, const int *tokens_priorities, double *_result) {
             }
         }
 
+        if (new_tokens[max_index].type == LBRACKET) {
+            if (new_tokens[max_index + 1].type != NUMBER && new_tokens[max_index + 1].type != CONST) {
+                fprintf(stderr, "Синтаксическая ошибка!\n");
+                free(new_tokens);
+                free(new_tokens_priorities);
+                return 1;
+            }
+            size_t i = max_index + 2;
+            while (i < tokens_size && new_tokens_priorities[i] == -1) {
+                ++i;
+            }
+            if (i >= tokens_size) {
+                fprintf(stderr, "Синтаксическая ошибка!\n");
+                free(new_tokens);
+                free(new_tokens_priorities);
+                return 1;
+            }
+            if (new_tokens[i].type != RBRACKET || new_tokens_priorities[max_index] != new_tokens_priorities[i]) {
+                fprintf(stderr, "Синтаксическая ошибка!\n");
+                free(new_tokens);
+                free(new_tokens_priorities);
+                return 1;
+            }
+            new_tokens[max_index].type = NUMBER;
+            new_tokens[max_index].value = new_tokens[max_index + 1].value;
+            new_tokens_priorities[max_index] = 0;
+            new_tokens_priorities[max_index + 1] = -1;
+            new_tokens_priorities[i] = -1;
+            continue;
+        }
+
         size_t right_active_index = max_index;
         size_t left_active_index = max_index;
         while (left_active_index > 0) {
@@ -373,7 +404,7 @@ int parser(const Token *tokens, const int *tokens_priorities, double *_result) {
         double left_number = new_tokens[left_active_index].value;
         double right_number = new_tokens[right_active_index].value;
         double result = 0;
-        switch (max_priority) {
+        switch (max_priority % 10) {
             case 1:
                 if (new_tokens[max_index].type == PLUS) {
                     result = left_number + right_number;
@@ -431,11 +462,6 @@ int main(void) {
             free(expression);
             continue;
         }
-        while (expression[i] != '\0') {
-            printf("%c", expression[i]);
-            ++i;
-        }
-        printf("\n");
 
         size_t expression_size = strlen(expression) + 1;
         Token tokens[expression_size];
@@ -464,17 +490,12 @@ int main(void) {
             continue;
         }
 
-        for (size_t i = 0; i < tokens_size; ++i) {
-            printf("%d ", tokens_priorities[i]);
-        }
-        printf("\n");
-
-        /*double result = 0.0;
+        double result = 0.0;
         if (parser(tokens, tokens_priorities, &result) == 1) {
             fprintf(stderr, "Ошибка при обработке выражения!\n");
         } else {
             printf("%lf\n", result);
-        }*/
+        }
 
         free(tokens_priorities);
         tokens_free(tokens, tokens_size);
