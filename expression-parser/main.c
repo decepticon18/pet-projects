@@ -231,7 +231,7 @@ char *user_input(int *status_eof) {
     return expression;
 }
 
-int *get_priority(const Token *tokens) {
+int *get_priority(const Token *tokens, int *syntax_error) {
     size_t tokens_size = 0;
     while (tokens[tokens_size].type != TOKEN_EOF) {
         ++tokens_size;
@@ -241,23 +241,43 @@ int *get_priority(const Token *tokens) {
         fprintf(stderr, "Ошибка выделения памяти");
         return NULL;
     }
+
+    size_t depth = 0;
     for (size_t i = 0; i < tokens_size; ++i) {
         tokens_priorities[i] = 0;
         if (tokens[i].type == PLUS) {
-            tokens_priorities[i] = 1;
+            tokens_priorities[i] = 1 + depth;
         }
         if (tokens[i].type == MINUS) {
-            tokens_priorities[i] = 1;
+            tokens_priorities[i] = 1 + depth;
         }
         if (tokens[i].type == MUL) {
-            tokens_priorities[i] = 2;
+            tokens_priorities[i] = 2 + depth;
         }
         if (tokens[i].type == DIV) {
-            tokens_priorities[i] = 2;
+            tokens_priorities[i] = 2 + depth;
         }
         if (tokens[i].type == POW) {
-            tokens_priorities[i] = 3;
+            tokens_priorities[i] = 3 + depth;
         }
+        if (tokens[i].type == LBRACKET) {
+            tokens_priorities[i] = 10 + depth;
+            depth += 10;
+        }
+        if (tokens[i].type == RBRACKET) {
+            if (depth == 0) {
+                *syntax_error = 1;
+                free(tokens_priorities);
+                return NULL;
+            }
+            tokens_priorities[i] = depth;
+            depth -= 10;
+        }
+    }
+    if (depth != 0) {
+        *syntax_error = 1;
+        free(tokens_priorities);
+        return NULL;
     }
     return tokens_priorities;
 }
@@ -429,20 +449,32 @@ int main(void) {
             ++tokens_size;
         }
 
-        int *tokens_priorities = get_priority(tokens);
-        if (tokens_priorities == NULL) {
+        int syntax_error = 0;
+        int *tokens_priorities = get_priority(tokens, &syntax_error);
+        if (tokens_priorities == NULL && syntax_error == 0) {
             fprintf(stderr, "Ошибка выделения памяти");
             tokens_free(tokens, tokens_size);
             free(expression);
             return 1;
         }
+        if (tokens_priorities == NULL && syntax_error == 1) {
+            fprintf(stderr, "Синтаксическая ошибка!\n");
+            tokens_free(tokens, tokens_size);
+            free(expression);
+            continue;
+        }
 
-        double result = 0.0;
+        for (size_t i = 0; i < tokens_size; ++i) {
+            printf("%d ", tokens_priorities[i]);
+        }
+        printf("\n");
+
+        /*double result = 0.0;
         if (parser(tokens, tokens_priorities, &result) == 1) {
             fprintf(stderr, "Ошибка при обработке выражения!\n");
         } else {
             printf("%lf\n", result);
-        }
+        }*/
 
         free(tokens_priorities);
         tokens_free(tokens, tokens_size);
