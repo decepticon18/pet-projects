@@ -262,6 +262,129 @@ int *get_priority(const Token *tokens) {
     return tokens_priorities;
 }
 
+int parser(const Token *tokens, const int *tokens_priorities, double *_result) {
+    size_t tokens_size = 0;
+    while (tokens[tokens_size].type != TOKEN_EOF) {
+        ++tokens_size;
+    }
+    if (tokens_size == 0) {
+        fprintf(stderr, "Ошибка обработки выражения!\n");
+        return 1;
+    }
+
+    Token *new_tokens = malloc(sizeof(Token) * tokens_size);
+    if (new_tokens == NULL) {
+        fprintf(stderr, "Ошибка выделения памяти!");
+        return 1;
+    }
+    for (size_t i = 0; i < tokens_size; ++i) {
+        new_tokens[i] = tokens[i];
+    }
+    
+    int *new_tokens_priorities = malloc(sizeof(int) * tokens_size);
+    if (new_tokens_priorities == NULL) {
+        fprintf(stderr, "Ошибка выделения памяти!");
+        free(new_tokens);
+        return 1;
+    }
+    for (size_t i = 0; i < tokens_size; ++i) {
+        new_tokens_priorities[i] = tokens_priorities[i];
+    }
+
+    while (1) {
+        int max_priority = 0;
+        size_t max_index = 0;
+        for (size_t i = 0; i < tokens_size; ++i) {
+            if (new_tokens_priorities[i] > max_priority || new_tokens_priorities[i] == max_priority && new_tokens[i].type == POW) {
+                max_priority = new_tokens_priorities[i];
+                max_index = i;
+            }
+        }
+
+        if (max_priority == 0) {
+            size_t active_tokens_count = 0;
+            for (size_t i = 0; i < tokens_size; ++i) {
+                if ((new_tokens_priorities[i]) != -1) {
+                    ++active_tokens_count;
+                }
+            }
+            if (active_tokens_count != 1) {
+                fprintf(stderr, "Синтаксическая ошибка!\n");
+                free(new_tokens);
+                free(new_tokens_priorities);
+                return 1;
+            }
+            if (new_tokens[0].type == CONST || new_tokens[0].type == NUMBER) {
+                *_result = new_tokens[0].value;
+                free(new_tokens);
+                free(new_tokens_priorities);
+                return 0;
+            } else {
+                fprintf(stderr, "Синтаксическая ошибка!\n");
+                free(new_tokens);
+                free(new_tokens_priorities);
+                return 1;
+            }
+        }
+
+        size_t right_active_index = max_index;
+        size_t left_active_index = max_index;
+        while (left_active_index > 0) {
+            --left_active_index;
+            if (new_tokens_priorities[left_active_index] != -1) {
+                break;
+            }
+        }
+        while (right_active_index < tokens_size - 1) {
+            ++right_active_index;
+            if (new_tokens_priorities[right_active_index] != -1) {
+                break;
+            }
+        }
+        if (right_active_index == max_index || left_active_index == max_index || 
+            new_tokens_priorities[right_active_index] == -1 || new_tokens_priorities[left_active_index] == -1 ||
+            new_tokens[right_active_index].type != NUMBER && new_tokens[right_active_index].type != CONST ||
+            new_tokens[left_active_index].type != NUMBER && new_tokens[left_active_index].type != CONST) {
+            fprintf(stderr, "Синтаксическая ошибка!\n");
+            free(new_tokens);
+            free(new_tokens_priorities);
+            return 1;
+        }
+        double left_number = new_tokens[left_active_index].value;
+        double right_number = new_tokens[right_active_index].value;
+        double result = 0;
+        switch (max_priority) {
+            case 1:
+                if (new_tokens[max_index].type == PLUS) {
+                    result = left_number + right_number;
+                    break;
+                }
+                result = left_number - right_number;
+                break;
+            case 2:
+                if (new_tokens[max_index].type == MUL) {
+                    result = left_number * right_number;
+                    break;
+                }
+                if (right_number == 0.0) {
+                    fprintf(stderr, "Деление на 0!\n");
+                    free(new_tokens);
+                    free(new_tokens_priorities);
+                    return 1;
+                }
+                result = left_number / right_number;
+                break;
+            case 3:
+                result = pow(left_number, right_number);
+                break;
+        }
+        new_tokens[left_active_index].value = result;
+        new_tokens[left_active_index].type = NUMBER;
+        new_tokens_priorities[max_index] = -1;
+        new_tokens_priorities[right_active_index] = -1;
+    }
+}
+
 int main(void) {
     printf("Добро пожаловать в калькулятор!\nЗавершение программы: quit()\n");
     while (1) {
@@ -305,6 +428,7 @@ int main(void) {
         while (tokens[tokens_size].type != TOKEN_EOF) {
             ++tokens_size;
         }
+
         int *tokens_priorities = get_priority(tokens);
         if (tokens_priorities == NULL) {
             fprintf(stderr, "Ошибка выделения памяти");
@@ -312,12 +436,13 @@ int main(void) {
             free(expression);
             return 1;
         }
-        size_t j = 0;
-        while (tokens[j].type != TOKEN_EOF) {
-            printf("%d ", tokens_priorities[j]);
-            ++j;
+
+        double result = 0.0;
+        if (parser(tokens, tokens_priorities, &result) == 1) {
+            fprintf(stderr, "Ошибка при обработке выражения!\n");
+        } else {
+            printf("%lf\n", result);
         }
-        printf("\n");
 
         free(tokens_priorities);
         tokens_free(tokens, tokens_size);
