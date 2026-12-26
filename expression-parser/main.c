@@ -9,6 +9,7 @@ typedef enum {
     CONST,
     PLUS,
     MINUS,
+    UNARY_MINUS,
     MUL,
     DIV,
     POW,
@@ -159,6 +160,12 @@ int tokenizer(const char *expression, Token *tokens) {
                 tokens[j].type = PLUS;
                 break;
             case '-':
+                if ((j == 0) || (tokens[j - 1].type == LBRACKET) || (tokens[j - 1].type == PLUS) ||
+                (tokens[j - 1].type == MINUS) || (tokens[j - 1].type == MUL) || (tokens[j - 1].type == DIV) ||
+                (tokens[j - 1].type == POW) || (tokens[j - 1].type == ASSIGNMENT) || (tokens[j - 1].type == UNARY_MINUS)) {
+                    tokens[j].type = UNARY_MINUS;
+                    break;
+                }
                 tokens[j].type = MINUS;
                 break;
             case '*':
@@ -260,6 +267,9 @@ int *get_priority(const Token *tokens, int *syntax_error) {
         if (tokens[i].type == POW) {
             tokens_priorities[i] = 3 + depth;
         }
+        if (tokens[i].type == UNARY_MINUS) {
+            tokens_priorities[i] = 3 + depth;
+        }
         if (tokens[i].type == LBRACKET) {
             tokens_priorities[i] = 10 + depth;
             depth += 10;
@@ -315,7 +325,8 @@ int parser(const Token *tokens, const int *tokens_priorities, double *_result) {
         int max_priority = 0;
         size_t max_index = 0;
         for (size_t i = 0; i < tokens_size; ++i) {
-            if (new_tokens_priorities[i] > max_priority || new_tokens_priorities[i] == max_priority && new_tokens[i].type == POW) {
+            if (new_tokens_priorities[i] > max_priority || new_tokens_priorities[i] == max_priority &&
+                (new_tokens[i].type == POW || new_tokens[i].type == UNARY_MINUS)) {
                 max_priority = new_tokens_priorities[i];
                 max_index = i;
             }
@@ -377,6 +388,26 @@ int parser(const Token *tokens, const int *tokens_priorities, double *_result) {
             new_tokens_priorities[i] = -1;
             continue;
         }
+
+        if (new_tokens[max_index].type == UNARY_MINUS) {
+            if (max_index + 1 >= tokens_size) {
+                fprintf(stderr, "Синтаксическая ошибка!\n");
+                free(new_tokens);
+                free(new_tokens_priorities);
+                return 1;
+            }
+            if (new_tokens[max_index + 1].type != NUMBER && new_tokens[max_index + 1].type != CONST) {
+                fprintf(stderr, "Синтаксическая ошибка!\n");
+                free(new_tokens);
+                free(new_tokens_priorities);
+                return 1;
+            }
+            new_tokens[max_index].type = NUMBER;
+            new_tokens[max_index].value = new_tokens[max_index + 1].value * (-1);
+            new_tokens_priorities[max_index] = 0;
+            new_tokens_priorities[max_index + 1] = -1;
+            continue;
+        }        
 
         size_t right_active_index = max_index;
         size_t left_active_index = max_index;
